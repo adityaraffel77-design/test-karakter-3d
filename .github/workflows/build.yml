@@ -1,0 +1,309 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Bikin project
+        run: |
+          mkdir -p app/src/main/assets app/src/main/res/drawable app/src/main/java/com/reyz/testkarakter
+          curl -fL -o app/src/main/assets/three.min.js https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "TestKarakter"
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=true
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.reyz.testkarakter'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'com.reyz.testkarakter'
+              minSdk 21
+              targetSdk 34
+              versionCode 1
+              versionName '1.0'
+            }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application
+                android:label="Test Karakter 3D"
+                android:icon="@drawable/ic_launcher"
+                android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#0F1220"
+                android:pathData="M24,0h60a24,24 0 0 1 24,24v60a24,24 0 0 1 -24,24h-60a24,24 0 0 1 -24,-24v-60a24,24 0 0 1 24,-24z"/>
+            <path android:fillColor="#F2F2F2"
+                android:pathData="M42,38a12,12 0 1 0 24,0a12,12 0 1 0 -24,0z"/>
+            <path android:fillColor="#F2F2F2"
+                android:pathData="M34,92v-22a20,18 0 0 1 40,0v22z"/>
+          </vector>
+          EOF
+          cat > app/src/main/java/com/reyz/testkarakter/MainActivity.java <<'EOF'
+          package com.reyz.testkarakter;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.webkit.WebView;
+
+          public class MainActivity extends Activity {
+            WebView w;
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              w = new WebView(this);
+              setContentView(w);
+              w.getSettings().setJavaScriptEnabled(true);
+              w.getSettings().setDomStorageEnabled(true);
+              w.loadUrl("file:///android_asset/index.html");
+              hide();
+            }
+            void hide() {
+              getWindow().getDecorView().setSystemUiVisibility(
+                  View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                  | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                  | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            }
+            @Override public void onWindowFocusChanged(boolean f) {
+              super.onWindowFocusChanged(f);
+              if (f) hide();
+            }
+            @Override protected void onPause() { super.onPause(); if (w != null) w.onPause(); }
+            @Override protected void onResume() { super.onResume(); if (w != null) w.onResume(); }
+          }
+          EOF
+          cat > app/src/main/assets/index.html <<'EOF'
+          <!DOCTYPE html><html><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+          <title>Test Karakter 3D</title>
+          <style>
+          *{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+          html,body{width:100%;height:100%;overflow:hidden;background:#f0f0f0;touch-action:none;font-family:sans-serif}
+          canvas{display:block}
+          #hud{position:fixed;top:10px;left:0;right:0;text-align:center;color:#777;font-size:12px;pointer-events:none;transition:opacity 1s}
+          #fps{position:fixed;top:8px;right:10px;color:#999;font-size:11px;pointer-events:none}
+          #jb{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#0000000f;border:2px solid #0000001f;display:none;pointer-events:none}
+          #jk{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#00000040}
+          #jump{position:fixed;right:28px;bottom:34px;width:84px;height:84px;border-radius:50%;background:#00000018;border:2px solid #00000030;color:#555;font-size:13px;font-weight:bold;display:flex;align-items:center;justify-content:center}
+          #jump.on{background:#00000040}
+          </style></head><body>
+          <div id="hud">Geser kiri: jalan · Geser kanan: putar kamera · Keyboard: WASD, Shift, Spasi</div>
+          <div id="fps"></div>
+          <div id="jb"><div id="jk"></div></div>
+          <div id="jump">LONCAT</div>
+          <script src="three.min.js"></script>
+          <script>
+          var $=function(i){return document.getElementById(i)};
+          var W=innerWidth,H=innerHeight;
+          var scene=new THREE.Scene();
+          scene.background=new THREE.Color(0xf0f0f0);
+          scene.fog=new THREE.Fog(0xf0f0f0,18,75);
+          var cam=new THREE.PerspectiveCamera(60,W/H,0.1,200);
+          var ren=new THREE.WebGLRenderer({antialias:true});
+          ren.setPixelRatio(Math.min(devicePixelRatio,2));
+          ren.setSize(W,H);
+          ren.shadowMap.enabled=true;
+          document.body.appendChild(ren.domElement);
+          addEventListener("resize",function(){W=innerWidth;H=innerHeight;cam.aspect=W/H;cam.updateProjectionMatrix();ren.setSize(W,H)});
+
+          scene.add(new THREE.HemisphereLight(0xffffff,0xd8d8d8,0.5));
+          var sun=new THREE.DirectionalLight(0xffffff,0.55);
+          sun.position.set(6,12,4);
+          sun.castShadow=true;
+          sun.shadow.mapSize.set(1024,1024);
+          var sc=sun.shadow.camera;sc.left=-10;sc.right=10;sc.top=10;sc.bottom=-10;sc.near=1;sc.far=40;
+          scene.add(sun);scene.add(sun.target);
+
+          function M(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.95,metalness:0})}
+
+          var cv=document.createElement("canvas");cv.width=cv.height=256;
+          var cx=cv.getContext("2d"),id=cx.createImageData(256,256);
+          for(var i=0;i<id.data.length;i+=4){var v=232+Math.random()*14;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255}
+          cx.putImageData(id,0,0);
+          var tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(120,120);
+          var gr=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({map:tex,roughness:1,metalness:0}));
+          gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;scene.add(gr);
+
+          var obs=[],pm=M(0xf2f2f2);
+          for(var i=0;i<26;i++){
+            var s=0.6+Math.random()*1.8,h=0.4+Math.random()*2.2,box=Math.random()<0.5;
+            var m=new THREE.Mesh(box?new THREE.BoxGeometry(s,h,s):new THREE.CylinderGeometry(s*0.5,s*0.55,h,20),pm);
+            var a=Math.random()*6.283,r=6+Math.random()*30;
+            m.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r);
+            m.rotation.y=Math.random()*3;
+            m.castShadow=m.receiveShadow=true;scene.add(m);
+            obs.push({x:m.position.x,z:m.position.z,r:s*(box?0.72:0.55),h:h});
+          }
+
+          var cSkin=M(0xdcd6d0),cShirt=M(0xf4f4f4),cPants=M(0xeae8e3),cShoe=M(0xf8f8f8),cHair=M(0xa39d96);
+          function mesh(geo,mat,x,y,z){var m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;return m}
+          var player=new THREE.Group();scene.add(player);
+          var upper=new THREE.Group();upper.position.y=0.915;player.add(upper);
+          var torso=mesh(new THREE.CylinderGeometry(0.185,0.165,0.56,24),cShirt,0,0.28,0);torso.scale.z=0.62;upper.add(torso);
+          var pel=mesh(new THREE.CylinderGeometry(0.155,0.15,0.2,24),cPants,0,-0.02,0);pel.scale.z=0.66;upper.add(pel);
+          upper.add(mesh(new THREE.CylinderGeometry(0.05,0.055,0.09,14),cSkin,0,0.6,0));
+          var head=new THREE.Group();head.position.set(0,0.72,0);upper.add(head);
+          var hd=mesh(new THREE.SphereGeometry(0.11,24,18),cSkin,0,0,0);hd.scale.set(0.88,1.12,1);head.add(hd);
+          var hair=mesh(new THREE.SphereGeometry(0.118,24,16,0,Math.PI*2,0,Math.PI*0.5),cHair,0,0.025,-0.022);hair.scale.set(0.95,1.1,1.05);head.add(hair);
+          head.add(mesh(new THREE.SphereGeometry(0.018,10,8),cSkin,0,-0.012,0.108));
+
+          function arm(sx){
+            var sh=new THREE.Group();sh.position.set(sx*0.23,0.5,0);upper.add(sh);
+            sh.add(mesh(new THREE.CylinderGeometry(0.062,0.07,0.17,16),cShirt,0,-0.085,0));
+            sh.add(mesh(new THREE.CylinderGeometry(0.052,0.05,0.14,14),cSkin,0,-0.24,0));
+            var el=new THREE.Group();el.position.y=-0.31;sh.add(el);
+            el.add(mesh(new THREE.CylinderGeometry(0.047,0.038,0.27,14),cSkin,0,-0.135,0));
+            var hand=mesh(new THREE.SphereGeometry(0.05,12,10),cSkin,0,-0.31,0);hand.scale.set(0.8,1.25,0.6);el.add(hand);
+            sh.rotation.z=sx*0.07;
+            return {sh:sh,el:el};
+          }
+          function leg(sx){
+            var hp=new THREE.Group();hp.position.set(sx*0.09,0.915,0);player.add(hp);
+            hp.add(mesh(new THREE.CylinderGeometry(0.088,0.068,0.46,16),cPants,0,-0.225,0));
+            var kn=new THREE.Group();kn.position.y=-0.45;hp.add(kn);
+            kn.add(mesh(new THREE.CylinderGeometry(0.066,0.056,0.42,16),cPants,0,-0.21,0));
+            kn.add(mesh(new THREE.BoxGeometry(0.105,0.085,0.27),cShoe,0,-0.42,0.045));
+            return {hp:hp,kn:kn};
+          }
+          var aL=arm(1),aR=arm(-1),LL=leg(1),LR=leg(-1);
+
+          var P={x:0,z:0,y:0,vy:0,h:0,spd:0};
+          var camYaw=0,camPitch=0.42,camDist=4.3;
+          var jx=0,jy=0,keys={},wantJump=false,ph=0,T=0;
+
+          function step(dt){
+            T+=dt;
+            var ix=jx+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
+            var iy=jy+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);
+            var m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
+            var fx=Math.sin(camYaw),fz=Math.cos(camYaw),rx=-Math.cos(camYaw),rz=Math.sin(camYaw);
+            var dx=fx*iy+rx*ix,dz=fz*iy+rz*ix;
+            var run=(m>0.85)||keys.ShiftLeft||keys.ShiftRight;
+            var tgt=m<0.05?0:(run?5:2.4);
+            P.spd+=(tgt-P.spd)*Math.min(1,dt*8);
+            if(m>0.05){
+              var th=Math.atan2(dx,dz),d=th-P.h;
+              while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+              P.h+=d*Math.min(1,dt*10);
+              P.x+=dx/m*P.spd*dt;P.z+=dz/m*P.spd*dt;
+            }
+            for(var i=0;i<obs.length;i++){
+              var o=obs[i],ox=P.x-o.x,oz=P.z-o.z,od=Math.hypot(ox,oz),mn=o.r+0.3;
+              if(od<mn&&od>0.0001&&P.y<o.h-0.1){P.x=o.x+ox/od*mn;P.z=o.z+oz/od*mn}
+            }
+            if(wantJump&&P.y<=0.001)P.vy=5.6;
+            wantJump=false;
+            P.vy-=15*dt;P.y+=P.vy*dt;
+            if(P.y<0){P.y=0;P.vy=0}
+            player.position.set(P.x,P.y,P.z);player.rotation.y=P.h;
+
+            var air=P.y>0.02;
+            var amp=air?0.25:Math.min(P.spd/4,1.1);
+            ph+=dt*(3+P.spd*1.7);
+            var s=Math.sin(ph),c=Math.cos(ph);
+            LL.hp.rotation.x=-s*amp*0.9;LR.hp.rotation.x=s*amp*0.9;
+            LL.kn.rotation.x=Math.max(0,c)*amp*1.1;LR.kn.rotation.x=Math.max(0,-c)*amp*1.1;
+            aL.sh.rotation.x=s*amp*0.8;aR.sh.rotation.x=-s*amp*0.8;
+            aL.el.rotation.x=aR.el.rotation.x=-0.12-amp*0.35;
+            upper.rotation.x=0.12*amp;
+            upper.position.y=0.915+Math.abs(s)*0.025*amp+Math.sin(T*1.6)*0.004;
+
+            var tx=P.x,ty=P.y+1.35,tz=P.z,cp=Math.cos(camPitch),sp=Math.sin(camPitch);
+            cam.position.set(tx-Math.sin(camYaw)*cp*camDist,Math.max(0.3,ty+sp*camDist),tz-Math.cos(camYaw)*cp*camDist);
+            cam.lookAt(tx,ty,tz);
+            sun.position.set(P.x+6,12,P.z+4);sun.target.position.set(P.x,0,P.z);
+          }
+
+          var jid=null,jcx=0,jcy=0,cid=null,clx=0,cly=0,jb=$("jb"),jk=$("jk");
+          addEventListener("pointerdown",function(e){
+            if(e.pointerType==="mouse"&&e.button!==0)return;
+            if(e.pointerType!=="mouse"&&e.clientX<innerWidth*0.45){
+              if(jid!==null)return;
+              jid=e.pointerId;jcx=e.clientX;jcy=e.clientY;
+              jb.style.display="block";jb.style.left=jcx+"px";jb.style.top=jcy+"px";
+              jk.style.left="35px";jk.style.top="35px";
+            } else if(cid===null){cid=e.pointerId;clx=e.clientX;cly=e.clientY}
+            $("hud").style.opacity=0;
+          });
+          addEventListener("pointermove",function(e){
+            if(e.pointerId===jid){
+              var dx=e.clientX-jcx,dy=e.clientY-jcy,d=Math.hypot(dx,dy),R=55;
+              if(d>R){dx*=R/d;dy*=R/d}
+              jk.style.left=(35+dx)+"px";jk.style.top=(35+dy)+"px";
+              jx=dx/R;jy=-dy/R;
+            } else if(e.pointerId===cid){
+              camYaw-=(e.clientX-clx)*0.006;
+              camPitch=Math.max(0.05,Math.min(1.2,camPitch-(e.clientY-cly)*0.005));
+              clx=e.clientX;cly=e.clientY;
+            }
+          });
+          function endp(e){
+            if(e.pointerId===jid){jid=null;jx=jy=0;jb.style.display="none"}
+            if(e.pointerId===cid)cid=null;
+          }
+          addEventListener("pointerup",endp);
+          addEventListener("pointercancel",endp);
+          $("jump").addEventListener("pointerdown",function(e){
+            e.stopPropagation();wantJump=true;var b=this;b.classList.add("on");
+            setTimeout(function(){b.classList.remove("on")},150);
+          });
+          addEventListener("keydown",function(e){keys[e.code]=true;if(e.code==="Space")wantJump=true;e.preventDefault()});
+          addEventListener("keyup",function(e){keys[e.code]=false});
+
+          var last=performance.now(),fc=0,ft=0;
+          function loop(now){
+            requestAnimationFrame(loop);
+            var dt=Math.min((now-last)/1000,0.05);last=now;
+            step(dt);ren.render(scene,cam);
+            fc++;ft+=dt;if(ft>=1){$("fps").textContent=fc+" fps";fc=0;ft=0}
+          }
+          requestAnimationFrame(loop);
+          setTimeout(function(){$("hud").style.opacity=0},7000);
+          </script></body></html>
+          EOF
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Test-Karakter-3D
+          path: app/build/outputs/apk/debug/*.apk

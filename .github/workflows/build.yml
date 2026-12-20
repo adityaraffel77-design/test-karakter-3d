@@ -21,7 +21,7 @@ jobs:
           cat > settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          rootProject.name = "TestKarakter"
+          rootProject.name = "TestFPS"
           include ':app'
           EOF
           cat > build.gradle <<'EOF'
@@ -53,10 +53,11 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <application
-                android:label="Test Karakter 3D"
+                android:label="Test FPS 3D"
                 android:icon="@drawable/ic_launcher"
                 android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
               <activity android:name=".MainActivity" android:exported="true"
+                  android:screenOrientation="sensorLandscape"
                   android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -72,10 +73,12 @@ jobs:
               android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#0F1220"
                 android:pathData="M24,0h60a24,24 0 0 1 24,24v60a24,24 0 0 1 -24,24h-60a24,24 0 0 1 -24,-24v-60a24,24 0 0 1 24,-24z"/>
-            <path android:fillColor="#F2F2F2"
-                android:pathData="M42,38a12,12 0 1 0 24,0a12,12 0 1 0 -24,0z"/>
-            <path android:fillColor="#F2F2F2"
-                android:pathData="M34,92v-22a20,18 0 0 1 40,0v22z"/>
+            <path android:strokeColor="#F2F2F2" android:strokeWidth="5"
+                android:pathData="M54,54 m-22,0 a22,22 0 1 0 44,0 a22,22 0 1 0 -44,0"/>
+            <path android:strokeColor="#00CEC9" android:strokeWidth="5" android:strokeLineCap="round"
+                android:pathData="M54,16v20 M54,72v20 M16,54h20 M72,54h20"/>
+            <path android:fillColor="#FFFFFF"
+                android:pathData="M54,54 m-4,0 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0"/>
           </vector>
           EOF
           cat > app/src/main/java/com/reyz/testkarakter/MainActivity.java <<'EOF'
@@ -96,6 +99,7 @@ jobs:
               setContentView(w);
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
+              w.getSettings().setMediaPlaybackRequiresUserGesture(false);
               w.loadUrl("file:///android_asset/index.html");
               hide();
             }
@@ -116,194 +120,234 @@ jobs:
           cat > app/src/main/assets/index.html <<'EOF'
           <!DOCTYPE html><html><head><meta charset="utf-8">
           <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-          <title>Test Karakter 3D</title>
+          <title>Test FPS 3D</title>
           <style>
           *{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
           html,body{width:100%;height:100%;overflow:hidden;background:#f0f0f0;touch-action:none;font-family:sans-serif}
           canvas{display:block}
-          #hud{position:fixed;top:10px;left:0;right:0;text-align:center;color:#777;font-size:12px;pointer-events:none;transition:opacity 1s}
-          #fps{position:fixed;top:8px;right:10px;color:#999;font-size:11px;pointer-events:none}
+          .t{position:fixed;pointer-events:none;font-weight:bold}
+          #hud{top:10px;left:0;right:0;text-align:center;color:#777;font-size:12px;transition:opacity 1s}
+          #fps{top:8px;right:10px;color:#999;font-size:11px}
+          #score{top:10px;left:14px;color:#555;font-size:14px}
+          #ammo{top:30px;right:14px;color:#444;font-size:22px}
+          #ch{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}
+          #ch i{position:absolute;background:#111;opacity:.85}
+          #ch .a{left:-1px;top:-13px;width:2px;height:8px}
+          #ch .b{left:-1px;top:5px;width:2px;height:8px}
+          #ch .c{left:-13px;top:-1px;width:8px;height:2px}
+          #ch .d{left:5px;top:-1px;width:8px;height:2px}
+          #hm{position:fixed;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none;opacity:0;transition:opacity .15s}
+          #hm:before,#hm:after{content:"";position:absolute;left:13px;top:-3px;width:2px;height:34px;background:#e33;transform:rotate(45deg)}
+          #hm:after{transform:rotate(-45deg)}
+          #hm.on{opacity:1;transition:none}
           #jb{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#0000000f;border:2px solid #0000001f;display:none;pointer-events:none}
           #jk{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#00000040}
-          #jump{position:fixed;right:28px;bottom:34px;width:84px;height:84px;border-radius:50%;background:#00000018;border:2px solid #00000030;color:#555;font-size:13px;font-weight:bold;display:flex;align-items:center;justify-content:center}
-          #jump.on{background:#00000040}
+          .bt{position:fixed;border-radius:50%;background:#00000018;border:2px solid #00000030;color:#555;font-weight:bold;display:flex;align-items:center;justify-content:center}
+          .bt.on{background:#00000040}
+          #fire{right:28px;bottom:30px;width:96px;height:96px;font-size:14px;background:#dd333330;border-color:#dd333366;color:#b22}
+          #fire.on{background:#dd333366}
+          #jump{right:140px;bottom:36px;width:72px;height:72px;font-size:12px}
+          #rel{right:44px;bottom:140px;width:64px;height:64px;font-size:10px}
           </style></head><body>
-          <div id="hud">Geser kiri: jalan · Geser kanan: putar kamera · Keyboard: WASD, Shift, Spasi</div>
-          <div id="fps"></div>
+          <div id="hud" class="t">Geser kiri: jalan · Geser kanan: arahkan · Keyboard: WASD, F tembak, R reload, Spasi loncat</div>
+          <div id="fps" class="t"></div>
+          <div id="score" class="t">Kena: 0</div>
+          <div id="ammo" class="t">30 / 120</div>
+          <div id="ch"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+          <div id="hm"></div>
           <div id="jb"><div id="jk"></div></div>
-          <div id="jump">LONCAT</div>
+          <div id="rel" class="bt">RELOAD</div>
+          <div id="jump" class="bt">LONCAT</div>
+          <div id="fire" class="bt">TEMBAK</div>
           <script src="three.min.js"></script>
           <script>
           var $=function(i){return document.getElementById(i)};
           var W=innerWidth,H=innerHeight;
           var scene=new THREE.Scene();
           scene.background=new THREE.Color(0xf0f0f0);
-          scene.fog=new THREE.Fog(0xf0f0f0,18,75);
-          var cam=new THREE.PerspectiveCamera(60,W/H,0.1,200);
+          scene.fog=new THREE.Fog(0xf0f0f0,20,80);
+          var cam=new THREE.PerspectiveCamera(65,W/H,0.05,200);
+          cam.rotation.order="YXZ";
+          var vmScene=new THREE.Scene();
+          var vmCam=new THREE.PerspectiveCamera(65,W/H,0.01,5);
           var ren=new THREE.WebGLRenderer({antialias:true});
+          ren.autoClear=false;
+          ren.setClearColor(0xf0f0f0,1);
           ren.setPixelRatio(Math.min(devicePixelRatio,2));
           ren.setSize(W,H);
           ren.shadowMap.enabled=true;
           document.body.appendChild(ren.domElement);
-          addEventListener("resize",function(){W=innerWidth;H=innerHeight;cam.aspect=W/H;cam.updateProjectionMatrix();ren.setSize(W,H)});
+          addEventListener("resize",function(){W=innerWidth;H=innerHeight;cam.aspect=vmCam.aspect=W/H;cam.updateProjectionMatrix();vmCam.updateProjectionMatrix();ren.setSize(W,H)});
 
           scene.add(new THREE.HemisphereLight(0xffffff,0xd8d8d8,0.5));
           var sun=new THREE.DirectionalLight(0xffffff,0.55);
           sun.position.set(6,12,4);
           sun.castShadow=true;
           sun.shadow.mapSize.set(1024,1024);
-          var sc=sun.shadow.camera;sc.left=-10;sc.right=10;sc.top=10;sc.bottom=-10;sc.near=1;sc.far=40;
+          var sc=sun.shadow.camera;sc.left=-12;sc.right=12;sc.top=12;sc.bottom=-12;sc.near=1;sc.far=40;
           scene.add(sun);scene.add(sun.target);
+
+          vmScene.add(new THREE.HemisphereLight(0xffffff,0x888888,0.9));
+          var vl=new THREE.DirectionalLight(0xffffff,0.7);vl.position.set(0.5,1,0.6);vmScene.add(vl);
 
           function M(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.95,metalness:0})}
 
+          var hitables=[],targets=[];
+
           var cv=document.createElement("canvas");cv.width=cv.height=256;
-          var cx=cv.getContext("2d"),id=cx.createImageData(256,256);
-          for(var i=0;i<id.data.length;i+=4){var v=232+Math.random()*14;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255}
-          cx.putImageData(id,0,0);
+          var cx=cv.getContext("2d"),idt=cx.createImageData(256,256);
+          for(var i=0;i<idt.data.length;i+=4){var v=232+Math.random()*14;idt.data[i]=idt.data[i+1]=idt.data[i+2]=v;idt.data[i+3]=255}
+          cx.putImageData(idt,0,0);
           var tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(120,120);
           var gr=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({map:tex,roughness:1,metalness:0}));
-          gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;scene.add(gr);
+          gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;scene.add(gr);hitables.push(gr);
+
+          function tgtTex(){
+            var c=document.createElement("canvas");c.width=c.height=128;
+            var x=c.getContext("2d"),cols=["#d33","#fff","#d33","#fff","#d33"];
+            for(var i=0;i<5;i++){x.fillStyle=cols[i];x.beginPath();x.arc(64,64,64-i*12,0,6.283);x.fill()}
+            return new THREE.CanvasTexture(c);
+          }
+          var tt=tgtTex();
+          var tPos=[[-7,-14],[0,-18],[7,-14],[-12,-24],[4,-26],[13,-22]];
+          tPos.forEach(function(p){
+            var g=new THREE.Group();g.position.set(p[0],0,p[1]);scene.add(g);
+            var post=new THREE.Mesh(new THREE.BoxGeometry(0.07,1.3,0.07),M(0xe8e8e8));post.position.set(0,0.65,-0.06);post.castShadow=true;g.add(post);
+            var body=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.06,28),M(0xf2f2f2));body.rotation.x=Math.PI/2;body.position.y=1.35;body.castShadow=true;g.add(body);
+            var face=new THREE.Mesh(new THREE.CircleGeometry(0.4,32),new THREE.MeshBasicMaterial({map:tt}));face.position.set(0,1.35,0.031);g.add(face);
+            var t={g:g,down:0,k:0};
+            body.userData.t=t;face.userData.t=t;
+            hitables.push(body,face,post);targets.push(t);
+          });
 
           var obs=[],pm=M(0xf2f2f2);
-          for(var i=0;i<26;i++){
-            var s=0.6+Math.random()*1.8,h=0.4+Math.random()*2.2,box=Math.random()<0.5;
-            var m=new THREE.Mesh(box?new THREE.BoxGeometry(s,h,s):new THREE.CylinderGeometry(s*0.5,s*0.55,h,20),pm);
-            var a=Math.random()*6.283,r=6+Math.random()*30;
-            m.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r);
-            m.rotation.y=Math.random()*3;
-            m.castShadow=m.receiveShadow=true;scene.add(m);
-            obs.push({x:m.position.x,z:m.position.z,r:s*(box?0.72:0.55),h:h});
+          for(var n=0;n<26;n++){
+            var s=0.6+Math.random()*1.8,ph0=0.4+Math.random()*2.2,box=Math.random()<0.5;
+            var a=Math.random()*6.283,r=6+Math.random()*30,px=Math.cos(a)*r,pz=Math.sin(a)*r,bad=false;
+            for(var q=0;q<tPos.length;q++)if(Math.hypot(px-tPos[q][0],pz-tPos[q][1])<3.5)bad=true;
+            if(bad){n--;continue}
+            var pr=new THREE.Mesh(box?new THREE.BoxGeometry(s,ph0,s):new THREE.CylinderGeometry(s*0.5,s*0.55,ph0,20),pm);
+            pr.position.set(px,ph0/2,pz);
+            pr.rotation.y=Math.random()*3;
+            pr.castShadow=pr.receiveShadow=true;scene.add(pr);hitables.push(pr);
+            obs.push({x:px,z:pz,r:s*(box?0.72:0.55),h:ph0});
           }
 
-          var cSkin=M(0xdcd6d0),cShirt=M(0xf4f4f4),cPants=M(0xeae8e3),cShoe=M(0xf8f8f8),cHair=M(0xa39d96);
-          function mesh(geo,mat,x,y,z){var m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;return m}
-          var player=new THREE.Group();scene.add(player);
-          var upper=new THREE.Group();upper.position.y=0.915;player.add(upper);
-          var torso=mesh(new THREE.CylinderGeometry(0.185,0.165,0.56,24),cShirt,0,0.28,0);torso.scale.z=0.62;upper.add(torso);
-          var pel=mesh(new THREE.CylinderGeometry(0.155,0.15,0.2,24),cPants,0,-0.02,0);pel.scale.z=0.66;upper.add(pel);
-          upper.add(mesh(new THREE.CylinderGeometry(0.05,0.055,0.09,14),cSkin,0,0.6,0));
-          var head=new THREE.Group();head.position.set(0,0.72,0);upper.add(head);
-          var hd=mesh(new THREE.SphereGeometry(0.11,24,18),cSkin,0,0,0);hd.scale.set(0.88,1.12,1);head.add(hd);
-          var hair=mesh(new THREE.SphereGeometry(0.118,24,16,0,Math.PI*2,0,Math.PI*0.5),cHair,0,0.025,-0.022);hair.scale.set(0.95,1.1,1.05);head.add(hair);
-          head.add(mesh(new THREE.SphereGeometry(0.018,10,8),cSkin,0,-0.012,0.108));
-
-          function arm(sx){
-            var sh=new THREE.Group();sh.position.set(sx*0.23,0.5,0);upper.add(sh);
-            sh.add(mesh(new THREE.CylinderGeometry(0.062,0.07,0.17,16),cShirt,0,-0.085,0));
-            sh.add(mesh(new THREE.CylinderGeometry(0.052,0.05,0.14,14),cSkin,0,-0.24,0));
-            var el=new THREE.Group();el.position.y=-0.31;sh.add(el);
-            el.add(mesh(new THREE.CylinderGeometry(0.047,0.038,0.27,14),cSkin,0,-0.135,0));
-            var hand=mesh(new THREE.SphereGeometry(0.05,12,10),cSkin,0,-0.31,0);hand.scale.set(0.8,1.25,0.6);el.add(hand);
-            sh.rotation.z=sx*0.07;
-            return {sh:sh,el:el};
+          var cMetal=M(0x1f2022),cPoly=M(0x2e3033),cGrey=M(0x45484c),cSkin=M(0xdcd6d0),cShirt=M(0xf4f4f4);
+          function bx(w,h,d,mat,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m}
+          function cy(r1,r2,l,mat,x,y,z,parent){var m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,l,16),mat);m.position.set(x,y,z);m.rotation.x=Math.PI/2;parent.add(m);return m}
+          function limb(p1,p2,r1,r2,mat,parent){
+            var a=new THREE.Vector3().fromArray(p1),b=new THREE.Vector3().fromArray(p2),d=b.clone().sub(a),l=d.length();
+            var m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,l,14),mat);
+            m.position.copy(a).add(b).multiplyScalar(0.5);
+            m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+            parent.add(m);return m;
           }
-          function leg(sx){
-            var hp=new THREE.Group();hp.position.set(sx*0.09,0.915,0);player.add(hp);
-            hp.add(mesh(new THREE.CylinderGeometry(0.088,0.068,0.46,16),cPants,0,-0.225,0));
-            var kn=new THREE.Group();kn.position.y=-0.45;hp.add(kn);
-            kn.add(mesh(new THREE.CylinderGeometry(0.066,0.056,0.42,16),cPants,0,-0.21,0));
-            kn.add(mesh(new THREE.BoxGeometry(0.105,0.085,0.27),cShoe,0,-0.42,0.045));
-            return {hp:hp,kn:kn};
+          function flashTex(){
+            var c=document.createElement("canvas");c.width=c.height=64;
+            var x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
+            g.addColorStop(0,"rgba(255,255,230,1)");g.addColorStop(0.3,"rgba(255,200,90,0.9)");g.addColorStop(1,"rgba(255,120,0,0)");
+            x.fillStyle=g;x.fillRect(0,0,64,64);
+            return new THREE.CanvasTexture(c);
           }
-          var aL=arm(1),aR=arm(-1),LL=leg(1),LR=leg(-1);
 
-          var P={x:0,z:0,y:0,vy:0,h:0,spd:0};
-          var camYaw=0,camPitch=0.42,camDist=4.3;
-          var jx=0,jy=0,keys={},wantJump=false,ph=0,T=0;
+          var vm=new THREE.Group();vmScene.add(vm);
+          var gun=new THREE.Group();vm.add(gun);
+          bx(0.05,0.07,0.17,cMetal,0,-0.035,0.02,gun);
+          bx(0.052,0.052,0.27,cMetal,0,0.026,-0.03,gun);
+          bx(0.022,0.012,0.27,cGrey,0,0.058,-0.03,gun);
+          bx(0.022,0.03,0.025,cMetal,0,0.07,0.08,gun);
+          bx(0.022,0.04,0.03,cMetal,0,0.055,-0.43,gun);
+          bx(0.01,0.045,0.01,cMetal,0,0.082,-0.43,gun);
+          cy(0.031,0.031,0.27,cPoly,0,0.02,-0.285,gun);
+          cy(0.011,0.011,0.14,cMetal,0,0.02,-0.49,gun);
+          cy(0.0155,0.0155,0.07,cMetal,0,0.02,-0.585,gun);
+          var mag=new THREE.Group();mag.position.set(0,-0.07,-0.02);mag.rotation.x=0.14;gun.add(mag);
+          bx(0.034,0.15,0.052,cPoly,0,-0.075,0,mag);
+          var magY=mag.position.y;
+          var grip=bx(0.032,0.1,0.042,cPoly,0,-0.115,0.088,gun);grip.rotation.x=-0.35;
+          bx(0.01,0.02,0.05,cMetal,0,-0.085,0.025,gun);
+          cy(0.02,0.02,0.16,cMetal,0,0.015,0.2,gun);
+          bx(0.045,0.085,0.14,cPoly,0,-0.005,0.335,gun);
+          bx(0.047,0.09,0.015,cMetal,0,-0.005,0.41,gun);
+          bx(0.028,0.014,0.03,cMetal,0,0.05,0.115,gun);
 
-          function step(dt){
-            T+=dt;
-            var ix=jx+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
-            var iy=jy+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);
-            var m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
-            var fx=Math.sin(camYaw),fz=Math.cos(camYaw),rx=-Math.cos(camYaw),rz=Math.sin(camYaw);
-            var dx=fx*iy+rx*ix,dz=fz*iy+rz*ix;
-            var run=(m>0.85)||keys.ShiftLeft||keys.ShiftRight;
-            var tgt=m<0.05?0:(run?5:2.4);
-            P.spd+=(tgt-P.spd)*Math.min(1,dt*8);
-            if(m>0.05){
-              var th=Math.atan2(dx,dz),d=th-P.h;
-              while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
-              P.h+=d*Math.min(1,dt*10);
-              P.x+=dx/m*P.spd*dt;P.z+=dz/m*P.spd*dt;
+          var muzzle=new THREE.Group();muzzle.position.set(0,0.02,-0.63);gun.add(muzzle);
+          var fl=new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.2),new THREE.MeshBasicMaterial({map:flashTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+          fl.visible=false;muzzle.add(fl);
+          var mfl=new THREE.PointLight(0xffaa55,0,2);muzzle.add(mfl);
+
+          var rh=new THREE.Mesh(new THREE.SphereGeometry(0.04,14,12),cSkin);rh.scale.set(0.9,1.2,1);rh.position.set(0.025,-0.115,0.1);gun.add(rh);
+          for(var i=0;i<4;i++){var fg=new THREE.Mesh(new THREE.CylinderGeometry(0.0095,0.0095,0.05,8),cSkin);fg.rotation.z=Math.PI/2;fg.position.set(-0.002,-0.082-i*0.02,0.062);gun.add(fg)}
+          var th1=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.009,0.06,8),cSkin);th1.rotation.x=Math.PI/2;th1.position.set(-0.022,-0.075,0.085);gun.add(th1);
+          var lh=new THREE.Mesh(new THREE.SphereGeometry(0.042,14,12),cSkin);lh.scale.set(1.1,0.8,1.2);lh.position.set(-0.02,-0.03,-0.29);gun.add(lh);
+          for(var i=0;i<4;i++){var fg2=new THREE.Mesh(new THREE.CylinderGeometry(0.0095,0.0095,0.055,8),cSkin);fg2.rotation.z=Math.PI/2;fg2.position.set(0.012,-0.018,-0.255-i*0.02);gun.add(fg2)}
+          var th2=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.009,0.06,8),cSkin);th2.rotation.x=Math.PI/2;th2.position.set(-0.033,0.012,-0.31);gun.add(th2);
+          limb([0.02,-0.11,0.11],[0.07,-0.2,0.38],0.03,0.04,cSkin,gun);
+          limb([0.07,-0.2,0.38],[0.12,-0.28,0.62],0.05,0.058,cShirt,gun);
+          limb([-0.03,-0.035,-0.28],[-0.16,-0.1,0.0],0.03,0.04,cSkin,gun);
+          limb([-0.16,-0.1,0.0],[-0.30,-0.16,0.26],0.05,0.058,cShirt,gun);
+          var vmBase=new THREE.Vector3(0.11,-0.11,-0.5);
+
+          var decals=[],di=0;
+          for(var i=0;i<60;i++){
+            var dc=new THREE.Mesh(new THREE.CircleGeometry(0.035,10),new THREE.MeshBasicMaterial({color:0x2b2b2b,transparent:true,opacity:0.75,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));
+            dc.visible=false;scene.add(dc);decals.push(dc);
+          }
+          function decal(h){
+            var n=h.face.normal.clone().transformDirection(h.object.matrixWorld);
+            var d=decals[di++%60];
+            d.position.copy(h.point).addScaledVector(n,0.012);
+            d.lookAt(h.point.clone().add(n));
+            d.visible=true;
+          }
+          var trs=[];
+          function tracer(a,b){
+            var g=new THREE.BufferGeometry().setFromPoints([a.clone(),b.clone()]);
+            var l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffcf70,transparent:true,opacity:0.9}));
+            scene.add(l);trs.push({l:l,t:0.07});
+          }
+          function updTr(dt){
+            for(var i=trs.length-1;i>=0;i--){
+              var o=trs[i];o.t-=dt;
+              if(o.t<=0){scene.remove(o.l);o.l.geometry.dispose();o.l.material.dispose();trs.splice(i,1)}
+              else o.l.material.opacity=o.t/0.07;
             }
-            for(var i=0;i<obs.length;i++){
-              var o=obs[i],ox=P.x-o.x,oz=P.z-o.z,od=Math.hypot(ox,oz),mn=o.r+0.3;
-              if(od<mn&&od>0.0001&&P.y<o.h-0.1){P.x=o.x+ox/od*mn;P.z=o.z+oz/od*mn}
-            }
-            if(wantJump&&P.y<=0.001)P.vy=5.6;
-            wantJump=false;
-            P.vy-=15*dt;P.y+=P.vy*dt;
-            if(P.y<0){P.y=0;P.vy=0}
-            player.position.set(P.x,P.y,P.z);player.rotation.y=P.h;
-
-            var air=P.y>0.02;
-            var amp=air?0.25:Math.min(P.spd/4,1.1);
-            ph+=dt*(3+P.spd*1.7);
-            var s=Math.sin(ph),c=Math.cos(ph);
-            LL.hp.rotation.x=-s*amp*0.9;LR.hp.rotation.x=s*amp*0.9;
-            LL.kn.rotation.x=Math.max(0,c)*amp*1.1;LR.kn.rotation.x=Math.max(0,-c)*amp*1.1;
-            aL.sh.rotation.x=s*amp*0.8;aR.sh.rotation.x=-s*amp*0.8;
-            aL.el.rotation.x=aR.el.rotation.x=-0.12-amp*0.35;
-            upper.rotation.x=0.12*amp;
-            upper.position.y=0.915+Math.abs(s)*0.025*amp+Math.sin(T*1.6)*0.004;
-
-            var tx=P.x,ty=P.y+1.35,tz=P.z,cp=Math.cos(camPitch),sp=Math.sin(camPitch);
-            cam.position.set(tx-Math.sin(camYaw)*cp*camDist,Math.max(0.3,ty+sp*camDist),tz-Math.cos(camYaw)*cp*camDist);
-            cam.lookAt(tx,ty,tz);
-            sun.position.set(P.x+6,12,P.z+4);sun.target.position.set(P.x,0,P.z);
           }
 
-          var jid=null,jcx=0,jcy=0,cid=null,clx=0,cly=0,jb=$("jb"),jk=$("jk");
-          addEventListener("pointerdown",function(e){
-            if(e.pointerType==="mouse"&&e.button!==0)return;
-            if(e.pointerType!=="mouse"&&e.clientX<innerWidth*0.45){
-              if(jid!==null)return;
-              jid=e.pointerId;jcx=e.clientX;jcy=e.clientY;
-              jb.style.display="block";jb.style.left=jcx+"px";jb.style.top=jcy+"px";
-              jk.style.left="35px";jk.style.top="35px";
-            } else if(cid===null){cid=e.pointerId;clx=e.clientX;cly=e.clientY}
-            $("hud").style.opacity=0;
-          });
-          addEventListener("pointermove",function(e){
-            if(e.pointerId===jid){
-              var dx=e.clientX-jcx,dy=e.clientY-jcy,d=Math.hypot(dx,dy),R=55;
-              if(d>R){dx*=R/d;dy*=R/d}
-              jk.style.left=(35+dx)+"px";jk.style.top=(35+dy)+"px";
-              jx=dx/R;jy=-dy/R;
-            } else if(e.pointerId===cid){
-              camYaw-=(e.clientX-clx)*0.006;
-              camPitch=Math.max(0.05,Math.min(1.2,camPitch-(e.clientY-cly)*0.005));
-              clx=e.clientX;cly=e.clientY;
-            }
-          });
-          function endp(e){
-            if(e.pointerId===jid){jid=null;jx=jy=0;jb.style.display="none"}
-            if(e.pointerId===cid)cid=null;
+          var AC=null,nb=null;
+          function audioInit(){
+            if(AC){if(AC.state==="suspended")AC.resume();return}
+            try{
+              AC=new (window.AudioContext||window.webkitAudioContext)();
+              var n=Math.floor(AC.sampleRate*0.3),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);
+              for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+              nb=b;
+            }catch(e){}
           }
-          addEventListener("pointerup",endp);
-          addEventListener("pointercancel",endp);
-          $("jump").addEventListener("pointerdown",function(e){
-            e.stopPropagation();wantJump=true;var b=this;b.classList.add("on");
-            setTimeout(function(){b.classList.remove("on")},150);
-          });
-          addEventListener("keydown",function(e){keys[e.code]=true;if(e.code==="Space")wantJump=true;e.preventDefault()});
-          addEventListener("keyup",function(e){keys[e.code]=false});
+          function sfx(){
+            if(!AC||!nb)return;
+            var s=AC.createBufferSource();s.buffer=nb;
+            var f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=2400;
+            var g=AC.createGain();g.gain.value=0.5;
+            s.connect(f);f.connect(g);g.connect(AC.destination);s.start();
+            var o=AC.createOscillator(),og=AC.createGain(),t0=AC.currentTime;
+            o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(40,t0+0.12);
+            og.gain.setValueAtTime(0.5,t0);og.gain.exponentialRampToValueAtTime(0.001,t0+0.14);
+            o.connect(og);og.connect(AC.destination);o.start();o.stop(t0+0.15);
+          }
 
-          var last=performance.now(),fc=0,ft=0;
-          function loop(now){
-            requestAnimationFrame(loop);
-            var dt=Math.min((now-last)/1000,0.05);last=now;
-            step(dt);ren.render(scene,cam);
-            fc++;ft+=dt;if(ft>=1){$("fps").textContent=fc+" fps";fc=0;ft=0}
+          var P={x:0,z:2,y:0,vy:0,spd:0},yaw=0,pitch=0;
+          var jx=0,jy=0,keys={},wantJump=false,firing=false,ph=0,T=0;
+          var ammo=30,reserve=120,reloadT=0,fireCd=0,flashT=0,kick=0,score=0,hmT=0;
+          var rc=new THREE.Raycaster();rc.far=80;
+
+          function updAmmo(){$("ammo").textContent=ammo+" / "+reserve}
+          function reload(){
+            if(reloadT>0||ammo>=30||reserve<=0)return;
+            reloadT=1.7;$("ammo").textContent="Reload...";
           }
-          requestAnimationFrame(loop);
-          setTimeout(function(){$("hud").style.opacity=0},7000);
-          </script></body></html>
-          EOF
-      - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Test-Karakter-3D
-          path: app/build/outputs/apk/debug/*.apk
+          function shoot(){
+            if(reloadT>0)return;
+            if(ammo<=0){reload();return}
+ 

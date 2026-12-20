@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Test FPS 3D</title>
+<style>
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#f0f0f0;touch-action:none;font-family:sans-serif}
+canvas{display:block}
+.t{position:fixed;pointer-events:none;font-weight:bold}
+#hud{top:10px;left:0;right:0;text-align:center;color:#777;font-size:12px;transition:opacity 1s}
+#fps{top:8px;right:10px;color:#999;font-size:11px}
+#score{top:10px;left:14px;color:#555;font-size:14px}
+#ammo{top:30px;right:14px;color:#444;font-size:22px}
+#ch{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#ch i{position:absolute;background:#111;opacity:.85}
+#ch .a{left:-1px;top:-13px;width:2px;height:8px}
+#ch .b{left:-1px;top:5px;width:2px;height:8px}
+#ch .c{left:-13px;top:-1px;width:8px;height:2px}
+#ch .d{left:5px;top:-1px;width:8px;height:2px}
+#hm{position:fixed;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none;opacity:0;transition:opacity .15s}
+#hm:before,#hm:after{content:"";position:absolute;left:13px;top:-3px;width:2px;height:34px;background:#e33;transform:rotate(45deg)}
+#hm:after{transform:rotate(-45deg)}
+#hm.on{opacity:1;transition:none}
+#jb{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#0000000f;border:2px solid #0000001f;display:none;pointer-events:none}
+#jk{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#00000040}
+.bt{position:fixed;border-radius:50%;background:#00000018;border:2px solid #00000030;color:#555;font-weight:bold;display:flex;align-items:center;justify-content:center}
+.bt.on{background:#00000040}
+#fire{right:28px;bottom:30px;width:96px;height:96px;font-size:14px;background:#dd333330;border-color:#dd333366;color:#b22}
+#fire.on{background:#dd333366}
+#jump{right:140px;bottom:36px;width:72px;height:72px;font-size:12px}
+#rel{right:44px;bottom:140px;width:64px;height:64px;font-size:10px}
+</style></head><body>
+<div id="hud" class="t">Geser kiri: jalan · Geser kanan: arahkan · Keyboard: WASD, F tembak, R reload, Spasi loncat</div>
+<div id="fps" class="t"></div>
+<div id="score" class="t">Kena: 0</div>
+<div id="ammo" class="t">30 / 120</div>
+<div id="ch"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+<div id="hm"></div>
+<div id="jb"><div id="jk"></div></div>
+<div id="rel" class="bt">RELOAD</div>
+<div id="jump" class="bt">LONCAT</div>
+<div id="fire" class="bt">TEMBAK</div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body></html>
